@@ -21,10 +21,12 @@ class Camera:
 
 def main():
     cameras = [
-        Camera(1, "Main Entrance", True),
+        Camera(1, "Main Entrance", False),
         Camera(2, "Warehouse", True),
         Camera(3, "Parking Lot", False),
         Camera(4, "Back Entrance", True)
+        Camera(5, "Parking Lot", True),
+        Camera(6, "Back Entrance", True)
     ]
 
     print("SENTINEL CAMERA MONITOR")
