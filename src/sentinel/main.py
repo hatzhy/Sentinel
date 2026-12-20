@@ -6,7 +6,7 @@ import cv2
 import time
 from camera import Camera
 
-CAMERA_URL = "REDACTED_CAMERA_URL"
+CAMERA_URL = str(input("insert camera url"))
 
 def main():
     camera = Camera(
