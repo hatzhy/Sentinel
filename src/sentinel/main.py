@@ -7,6 +7,7 @@ import time
 from ultralytics import YOLO
 from camera import Camera
 import logging
+import numpy as np
 
 TARGET_CLASSES = [0, 2, 5, 7]
 CAMERA_URL = str(input("insert camera url: "))
@@ -72,6 +73,25 @@ def main():
                 annotated
             )
 
+        """
+        The alerting system
+        """
+        h, w = annotated.shape[:2]
+        zone = np.array([[int(w * 0.75), 0], [w, 0], [w, h], [int(w * 0.75), h]], np.int32)
+        hits = [
+            int(c) for (x1, _, x2, y2), c in
+            zip(results[0].boxes.xyxy.cpu().numpy(),
+                results[0].boxes.cls.cpu().numpy())
+            if int(c) in {0, 2, 5, 7} and cv2.pointPolygonTest(zone,
+                                                               ((x1 + x2) / 2,
+                                                                float(y2)),
+                                                               False) >= 0
+        ]
+        cv2.polylines(annotated, [zone], True,
+                      (0, 0, 255) if hits else (0, 255, 255), 2)
+        if hits and time.monotonic() - last_alert > 5:
+            last_alert = time.monotonic()
+            print(" ALERT:", hits, flush=True)
 
 
         if camera.last_frame_time is not None:
