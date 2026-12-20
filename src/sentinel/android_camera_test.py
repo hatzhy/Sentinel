@@ -1,7 +1,7 @@
 import cv2
 
 def main():
-    CAMERA_URL = "REDACTED_CAMERA_URL"
+    CAMERA_URL = str(input("insert camera url"))
     camera = cv2.VideoCapture(CAMERA_URL)
 
     if not camera.isOpened():
