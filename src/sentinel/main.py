@@ -2,58 +2,63 @@
 The main file of the Sentinel project.
 """
 
-from datetime import datetime
+import cv2
 import time
-import socket
+from camera import Camera
 
-class Camera:
-    def __init__(self, camera_id, name, address, port):
-        self.camera_id = camera_id
-        self.name = name
-        self.address = address
-        self.port = port
-        self.online = False
-        self.last_checked = None
-
-
-    def check_status(self):
-        self.last_checked = datetime.now()
-        try:
-            with socket.create_connection((self.address, self.port), timeout=2) as connection:
-                response = connection.recv(1024)
-                if response == b"SENTINEL_CAMERA_OK":
-                    self.online = True
-                else:
-                    self.online = False
-        except(OSError, TimeoutError):
-            self.online = False
-        return self.online
-
+CAMERA_URL = "REDACTED_CAMERA_URL"
 
 def main():
-    cameras = [
-        Camera(1, "Main Entrance", "127.0.0.1", 9001),
-        Camera(2, "Warehouse","127.0.0.1", 9002),
-        Camera(3, "Parking Lot", "127.0.0.1", 9003),
-        Camera(4, "Back Entrance", "127.0.0.1", 9004)
-    ]
+    camera = Camera(
+            camera_id=1,
+            name="Android Camera",
+            url=CAMERA_URL
+        )
 
-    print("SENTINEL CAMERA MONITOR")
-    print("-" * 50)
+    camera.connect()
+
+    print("\nSENTINEL CAMERA MONITOR")
+    print("-" * 40)
+
+    previous_status = None
 
     while True:
-        print(f"\nChecking cameras at {datetime.now().strftime('%H:%M:%S')}")
-        for camera in cameras:
-            online = camera.check_status()
-            status = "ONLINE" if online else "OFFLINE"
 
-            print(
-                f"Camera {camera.camera_id}: "
-                f"{camera.name:<15} | {status}"
+        frame = camera.read_frame()
+
+        status = camera.get_status()
+
+        if status != previous_status:
+            print(f"\nCamera status changed: {status}")
+            previous_status = status
+
+        if frame is not None:
+
+            cv2.imshow(
+                "Sentinel - Camera Monitoring",
+                frame
             )
 
-        print("-" * 50)
-        time.sleep(5)
+        if camera.last_frame_time is not None:
+            last_frame = camera.last_frame_time.strftime(
+                "%H:%M:%S"
+            )
+        else:
+            last_frame = "Never"
+
+        print(
+            f"\rStatus: {status} | "
+            f"Frames received: {camera.total_frames} | "
+            f"Last frame: {last_frame}",
+            end="",
+            flush=True
+        )
+
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
+    camera.disconnect()
+    cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":
